@@ -17,6 +17,14 @@ interface is what it tells you about B4X, not how its own files are arranged.
 
 ## [Unreleased]
 
+### Added
+
+- `CLAUDE.md`: the conventions this repo runs on, written from what went wrong
+  while building it — how to verify a B4X API and why an empty search proves
+  nothing, sorting skill content by shelf life, platform labelling, the release
+  ritual, and the shell traps on this setup. No skill content changed, so no
+  version bump.
+
 ## [1.7.0] — 2026-08-15
 
 The last open audit finding: nothing checked what the skill *says*. Every serious
