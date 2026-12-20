@@ -17,13 +17,19 @@ interface is what it tells you about B4X, not how its own files are arranged.
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-20
+
+Two areas the skill had never covered: Google Play Billing and SQLite schema
+migrations. Both were written against verified sources — the installed library
+for every signature, working production code for the behaviour around it.
+
 ### Added
 
 - `CLAUDE.md`: the conventions this repo runs on, written from what went wrong
   while building it — how to verify a B4X API and why an empty search proves
   nothing, sorting skill content by shelf life, platform labelling, the release
-  ritual, and the shell traps on this setup. No skill content changed, so no
-  version bump.
+  ritual, and the shell traps on this setup. Repo documentation rather than skill
+  content; it simply ships with this release.
 
 - `references/billing.md` — Google Play Billing, B4A only. Signatures taken from
   the installed `GooglePlayBilling` library; the behaviour notes come from working
@@ -384,7 +390,8 @@ which Google Play has required for new apps and updates since 31 August 2026.
   mistakes.
 - Claude Code plugin and marketplace manifests.
 
-[Unreleased]: https://github.com/Jerryk133/b4x-skill/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.4.0...v1.5.0
