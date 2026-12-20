@@ -212,10 +212,16 @@ const REGRESSIONS = [
     why: "PRAGMA foreign_keys is ignored inside a transaction, so step 1 precedes the BEGIN",
   },
   {
-    name: "1.6.0 — the Play deadline is not written as already past",
+    name: "1.8.1 — the Play requirement is a dated fact, not a relative claim",
     file: "platform-b4a.md",
-    mustNot: [/has required .{0,40}since 31 August 2026/s],
-    why: "31 August 2026 was still ahead when this was written",
+    must: [/as of 31 August\s*\n?\s*2026/],
+    mustNot: [
+      // Any tense relative to "now" rots as dates pass — in both directions.
+      /has required|will require|upcoming deadline/i,
+      // A specific extension window expires; the standing advice does not.
+      /extension to 1 November 2026 can be requested/,
+    ],
+    why: "1.6.0 guarded only against stating a future date as past; the date has since passed, which made that guard forbid the correct wording and left an expired extension window in the present tense. A dated fact plus a pointer to Play Console cannot rot either way.",
   },
 ];
 

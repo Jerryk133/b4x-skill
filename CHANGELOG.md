@@ -17,6 +17,28 @@ interface is what it tells you about B4X, not how its own files are arranged.
 
 ## [Unreleased]
 
+## [1.8.1] — 2026-12-20
+
+A dated claim that had gone stale, and the regression assertion that was supposed
+to catch it but had inverted instead.
+
+### Fixed
+
+- **The Play Console extension window had expired in the present tense.** The
+  paragraph offered a one-off extension to 1 November 2026 as something that "can
+  be requested"; that window closed seven weeks before this was written. Replaced
+  with the standing advice — thresholds move, extension windows are themselves
+  time-limited, confirm the figures for your submission date in Play Console.
+- The 1.6.0 regression assertion guarding that paragraph had inverted. It
+  forbade "has required … since 31 August 2026" because the date was then still
+  ahead; once it passed, the guard forbade the wording that had become correct
+  while the expired extension sentence sat beside it unchecked. The assertion now
+  tests the durable property instead: the requirement must be stated as a dated
+  fact (`as of 31 August 2026`) and must avoid any tense relative to "now", which
+  rots in whichever direction the date is crossed. Verified against four
+  breakages — "has required", "will require", the restored extension window, and
+  the date demoted from a fact.
+
 ## [1.8.0] — 2026-12-20
 
 Two areas the skill had never covered: Google Play Billing and SQLite schema
@@ -390,7 +412,8 @@ which Google Play has required for new apps and updates since 31 August 2026.
   mistakes.
 - Claude Code plugin and marketplace manifests.
 
-[Unreleased]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.5.0...v1.6.0
