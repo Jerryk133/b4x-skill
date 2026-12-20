@@ -73,9 +73,31 @@ B4A.DependsOn=XUI
 B4i.DependsOn=iXUI
 ```
 
-2. Zip the module(s) + manifest with a `.b4xlib` extension.
-3. Copy to `AdditionalLibraries\B4X\`.
-4. In the IDE, right-click the Libraries tab → **Refresh**, then tick the library.
+2. Optionally add `proguard.txt` with keep rules (see below).
+3. Zip the module(s) + manifest with a `.b4xlib` extension.
+4. Copy to `AdditionalLibraries\B4X\`.
+5. In the IDE, right-click the Libraries tab → **Refresh**, then tick the library.
+
+### API shape
+
+Give a parameter a default rather than growing `DoThing2` / `DoThing3` variants — see
+[language-and-modules.md](language-and-modules.md) for the floors (B4A 14.0 / B4J 10.7 /
+B4i 10.3) and the rules. Publishing a library that needs a newer IDE than its users have
+is its own problem, so state the requirement in the library's own notes.
+
+### Shipping keep rules
+
+A library whose code is reached by name needs rules so it survives R8 in the consuming
+app — the app author cannot be expected to work them out:
+
+- **`.b4xlib`** — add `proguard.txt` inside the archive. B4X source inside a `.b4xlib` is
+  compiled with the project, so much of it is analysed anyway; rules are for what is
+  reached dynamically.
+- **compiled jar** — ship `<library>.proguard` next to the `.jar` and `.xml`. B4A
+  generates one when it compiles a library.
+
+Without them, a consuming app that enables `#R8Optimizer` breaks at runtime and the app
+author has no way to see why.
 
 ## AdditionalLibraries layout
 

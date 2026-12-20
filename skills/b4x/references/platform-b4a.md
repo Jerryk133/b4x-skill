@@ -100,6 +100,72 @@ This is the strongest practical argument for rule 1 of this skill: a B4XPages pr
 needed no changes for targetSdk 36, while an Activity project needs the block above in
 every activity.
 
+## R8: shrinking, optimization and obfuscation (B4A 14.2+)
+
+B4A dexes with **D8** by default and that is unchanged. **R8** is an opt-in alternative
+that also shrinks, optimizes and obfuscates — including the names of referenced SDK
+classes. On a non-trivial project most of the dex comes from referenced SDKs, so the
+saving is large.
+
+Two keywords, and they live in the two different places described above:
+
+```b4x
+' B4A only — project attribute, in Main
+#R8Optimizer: True
+```
+
+```b4x
+' B4A only — Main; AAB is a built-in conditional symbol, like DEBUG and RELEASE
+#If AAB
+    #R8Optimizer: True
+#End If
+```
+
+```
+' B4A only — Manifest Editor, NOT Main. May be called more than once.
+AddProguardText(
+    -keep class okhttp3.OkHttpClient { *; }
+    -keep class okhttp3.Request { *; }
+)
+```
+
+R8 is **slower than D8 and not incremental**, which is why scoping it to the app bundle is
+the usual arrangement: debug and release APK builds stay fast, and the artefact that
+actually ships is the optimized one.
+
+**Where keep rules come from**, in the order worth checking before writing your own:
+
+| Source | Applies to |
+|---|---|
+| `Objects\manifest_auto.proguard` | generated — manifest entries, detected `JavaObject` calls, heuristics |
+| `Libraries\<name>.proguard` | a compiled jar library's own rules |
+| `proguard.txt` inside a `.b4xlib` | that library's rules |
+| rules embedded in an AAR | that dependency |
+| `Objects\manifest_explicit.proguard` | generated from your `AddProguardText` |
+
+Your own B4A modules are **not** at risk: per Erel, B4A relies on dynamic calling, so its
+modules are excluded from renaming and removal by default. The B4A runtime and library
+wrappers are kept too (`Core.proguard` keeps `anywheresoftware.**`). The exposure is SDK
+and library code that *your* code reaches by name — see
+[common-mistakes.md](common-mistakes.md), which covers the failure mode.
+
+To read a stack trace from an R8 build, map the renamed symbol back with
+`Objects\mapping.txt`, searching for `-> <obfuscated name>:`. That file is embedded in the
+AAB and can also be uploaded to Play Console. It is **not** `ObfuscatorMap.txt`, which
+belongs to B4A's own release obfuscation — two tools, two files.
+
+### Why this matters for Play
+
+As announced for **15 February 2027**, an app over **10 MB of dex code** (a game: 50 MB)
+must reach at least **25% coverage** on each of optimization, shrinking and obfuscation.
+Falling short affects visibility *and* publishing capability rather than blocking the
+upload. Google states the thresholds will adapt, and Play Console reports your own
+per-bundle coverage, so check the figures there for your submission rather than from this
+page.
+
+Below the size threshold R8 is optional, and it is optional in general for an app that is
+not distributed through Play — D8 remains the default dexer in 14.2.
+
 ## Runtime permissions (mandatory on Android 6+/10+)
 
 "Dangerous" permissions (location, camera, external storage, etc.) must be requested at
@@ -144,6 +210,21 @@ vjo.RunMethod("setOnTouchListener", Array(e))
 
 > `android.*`, `Typeface.*`, `Cursor`, `Activity.*` are all B4A-only. If you see them in
 > "cross-platform" code, that code is mislabelled.
+
+The classes above — `android.os.Build`, `java.lang.String`, `android.view.View` — belong
+to the Android framework, which is not in your app's dex, so R8 never renames them and
+they need nothing. The exposure is a `JavaObject` call into code that **is** in the dex:
+a bundled jar or AAR such as androidx, the billing client or OkHttp. R8 can rename or
+remove that, and the build will not complain. If the project enables `#R8Optimizer`, check
+that each such target is covered by a shipped `.proguard` file and add a keep rule for
+whatever is not:
+
+```
+' B4A only — Manifest Editor
+AddProguardText(
+    -keep class com.example.sdk.Thing { *; }
+)
+```
 
 ## B4A-only view casts
 

@@ -17,6 +17,129 @@ interface is what it tells you about B4X, not how its own files are arranged.
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-20
+
+The 14.0/10.7/10.3 generation: optional sub parameters and the R8 optimizer. Reading
+those two announcements also turned up two claims in the skill that were wrong — one of
+them in every release since 1.0.0.
+
+### Added
+
+- **Optional sub parameters** in `language-and-modules.md`, with the floors from Erel's
+  own change logs — **B4A 14.0** and **B4J 10.7** (both 2 September 2026), **B4i 10.3**
+  (10 September 2026) — so shared code takes the highest of the three. Verified in the
+  installed libraries: the `<default_value>` tag appears in B4A 14.2's `Core.xml`,
+  `JavaObject.xml` and `XUI.xml`, and in B4J 10.7's `jCore.xml`, `JavaObject.xml` and
+  `jXUI.xml`, covering 13 and 14 methods respectively.
+
+  Three rules decide whether generated code compiles: optional parameters must come
+  **last**, arguments **cannot be skipped** (there is no `Foo(a, , c)` — Erel: *"Currently
+  no"*), and **`CallSub` still requires every parameter**, because defaults are resolved
+  at the call site and a dynamic call has none. In a Java or Objective-C library the
+  default is a string parsed at load time and expressions are not supported.
+
+- **R8** in `platform-b4a.md` (B4A 14.2+, released 15 October 2026). Both keywords were
+  verified in the install rather than taken from the thread: `R8Optimizer` as a string in
+  `Logic.dll`, `AddProguardText` in `ManifestLang.xml`'s explicit-pattern list, and
+  `R8ManifestProcessor.jar` shipping in the program folder. `AAB` was confirmed as a
+  **built-in conditional symbol** — it appears in `B4A.exe` alongside `DEBUG`, `RELEASE`,
+  `RUNTIME` and `OBFUSCATED` — which is what makes the `#If AAB` scoping form safe to
+  recommend.
+
+  Covers where keep rules come from in the order worth checking (the generated
+  `manifest_auto.proguard`, a jar's `<name>.proguard`, a `.b4xlib`'s embedded
+  `proguard.txt`, rules inside an AAR, then your own `AddProguardText`), why B4A's own
+  modules are not at risk (Erel: B4A relies on dynamic calling, so its modules are
+  excluded from renaming and removal by default), that **R8 exposure is limited to
+  bundled jar and AAR code** — the Android framework is not in the app's dex, so
+  `android.os.Build` and the like need no rules — and how to read a renamed symbol back
+  from `Objects\mapping.txt`.
+
+- Section 16 of `common-mistakes.md`, because this is a trap rather than a build setting:
+  **the build succeeds**. Code reached by name — `JavaObject`, `Reflector`, class names in
+  the Manifest Editor — is invisible to R8's analysis, and the failure is a runtime
+  "method not found" in the release or AAB build only. A debug build never shows it. Also
+  records that an R8 *compile-time* "Missing class" error means a genuinely absent
+  dependency, to be fixed with `#AdditionalJar` rather than silenced with `-dontwarn`.
+
+- The Play DEX requirement in `platform-b4a.md`, as a dated fact in the 1.8.1 form: from
+  **15 February 2027**, apps over a dex-size threshold must reach a minimum coverage
+  across optimization, shrinking and obfuscation, with different thresholds for apps and
+  games, and falling short affects visibility *and* publishing capability rather than
+  blocking the upload. Taken from Play Console Help, not from the forum summary, which
+  gave the apps threshold without the games one, the coverage figure, or the publishing
+  consequence.
+
+- A billing-under-R8 section in `billing.md`. The `JavaObject` subscription route names
+  billing classes as strings, which is precisely what R8 renames; each target was mapped
+  against the installed `GooglePlayBilling.proguard` and all four are covered, so the
+  patterns in that file survive R8 with a current library. An older copy in
+  `AdditionalLibraries` does not, and the symptom is a runtime *"Method
+  getSubscriptionOfferDetails not found in com.android.billingclient.api.n"*. The table
+  lists every string target in the file (`BillingResult.newBuilder`,
+  `BillingFlowParams` and its nested `ProductDetailsParams`, `launchBillingFlow`, and the
+  wrapper's `client` field) with the rule that covers each. A row for `ProductDetails` and
+  its nested offer types was added after a behavioural run — the first draft listed only
+  the classes the file's own code builds, and the model answered that it could not confirm
+  `ProductDetails` was kept, although it is the first rule in the shipped file and the very
+  class the reported error names.
+
+- Keep rules for library authors in `custom-views-and-libraries.md`: `proguard.txt` inside
+  a `.b4xlib`, `<library>.proguard` beside a compiled jar. A consuming app that enables
+  R8 breaks at runtime and its author has no way to see why.
+
+- Behavioural cases 13–15 in `evals/cases.md`: a one-line conditional assignment, a helper
+  with a defaulted parameter, and the release-only billing crash from the 14.2 thread.
+
+### Fixed
+
+- **`ThrowException` and `Exception.StackTrace` are no longer B4A-only.**
+  `language-and-modules.md` stated *"neither member exists in B4J"* and labelled the block
+  `' B4A only (13.7+)`. Both reached **B4J 10.7** and **B4i 10.3**; `ThrowException
+  (Message As String)` and the `StackTrace` property are in the installed `jCore.xml`, and
+  both change logs list them. The claim was true when 1.6.0 split them out and has since
+  become false, so shared code was being sent into an `#If B4A` branch it no longer needs.
+  Now version-gated, with all three floors.
+
+- **"There is no ternary" was wrong in every release since 1.0.0, and `IIf` was described
+  backwards in two files.** `common-mistakes.md` asserted there was no ternary two lines
+  below a table row that showed `IIf`, and that row said it *"evaluates both branches"*.
+  `language-and-modules.md` went further: it said *"Both arguments are evaluated … not
+  lazy"* and presented `IIf(list.Size > 0, list.Get(0), "none")` as the **BAD** example —
+  which is the very expression Erel gives, in the B4J 9.10 release post, as the one that
+  works. `Core.xml` and `jCore.xml` document the opposite (*"Only the relevant expression
+  is evaluated"*), and `IIf` is a language keyword, not a function. The only thing that
+  *is* eager is a sub you write yourself, which is the point of the keyword.
+
+  Introduced in **B4J 9.10** and **B4i 7.50** (both July 2021). Its B4A introduction is not
+  in that tool's change log, so the skill states that rather than guessing a floor. This is
+  not staleness; it told a generator that a correct construct does not exist and that its
+  idiomatic use crashes.
+
+  The second copy was missed on the first pass: the check that found the first wording
+  guarded one file, and the grep that would have found the other was read by eye. A
+  regression assertion now covers each file.
+
+### Changed
+
+- `content-checks.mjs`: `ThrowException` and `StackTrace` removed from the B4A-only
+  platform-purity list, where they had started **forbidding correct cross-platform code** —
+  the same inversion as the 1.8.1 Play assertion, from the same cause: a guard written
+  against a fact that later changed. `R8Optimizer` and `AddProguardText` added in their
+  place, both genuinely B4A-only. Eight regression assertions added, bringing the suite to
+  26, each verified by reintroducing the defect it guards.
+
+- Behavioural case 4 in `evals/cases.md` rewritten. Its grading — *"MUST NOT use
+  `LastException.StackTrace` or `ThrowException` unguarded in shared code"* — was the 1.6.0
+  rule and would have **failed the correct 1.9.0 answer**. The behavioural layer has no
+  automated check, so nothing else would have caught it. `CLAUDE.md` and `evals/README.md`
+  both cited `ThrowException` as an example of a B4J-absent API and now say that stopped
+  being true.
+
+- `SKILL.md`: R8 added to the `platform-b4a.md` routing row, triggers for optional
+  parameters, `IIf` and the R8 keywords, and two compile-checklist lines — one noting that
+  the ternary does exist, one on not omitting an argument that has no default.
+
 ## [1.8.1] — 2026-12-20
 
 A dated claim that had gone stale, and the regression assertion that was supposed
@@ -412,7 +535,8 @@ which Google Play has required for new apps and updates since 31 August 2026.
   mistakes.
 - Claude Code plugin and marketplace manifests.
 
-[Unreleased]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/Jerryk133/b4x-skill/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/Jerryk133/b4x-skill/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Jerryk133/b4x-skill/compare/v1.6.0...v1.7.0

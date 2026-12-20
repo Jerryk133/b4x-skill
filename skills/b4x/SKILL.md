@@ -4,14 +4,16 @@ description: >
   B4X development patterns for B4A (Android), B4J (desktop/server), and B4i (iOS):
   the XUI cross-platform library, B4XPages framework, resumable subs / Wait For,
   SQLite and schema migrations, JSON, runtime permissions, Google Play Billing,
-  custom views and b4xlib libraries. Use whenever writing, reviewing, refactoring, or
-  reasoning about B4X code, .bas modules, b4xlib libraries, B4X Visual Designer
-  layouts and Designer Scripts, in-app purchases, database upgrades, or migrating
-  older B4X syntax to current idioms. Trigger words: B4X, B4A, B4J, B4i, B4XPages,
-  B4XView, XUI, xCustomListView, b4xlib, Wait For, resumable sub, Designer Script,
-  Anchors, manifest editor, RuntimePermissions, HttpJob, JSONParser, BillingClient,
-  Play Billing, in-app purchase, Purchase, SkuDetails, acknowledge, consumable,
-  subscription, user_version, schema migration, ALTER TABLE.
+  custom views and b4xlib libraries, and release builds with the R8 optimizer. Use
+  whenever writing, reviewing, refactoring, or reasoning about B4X code, .bas modules,
+  b4xlib libraries, Visual Designer layouts and Designer Scripts, in-app purchases,
+  database upgrades, release builds, or migrating older B4X syntax to current idioms.
+  Trigger words: B4X, B4A, B4J, B4i, B4XPages, B4XView, XUI, xCustomListView, b4xlib,
+  Wait For, resumable sub, Designer Script, Anchors, manifest editor,
+  RuntimePermissions, HttpJob, JSONParser, BillingClient, Play Billing, in-app
+  purchase, SkuDetails, consumable, subscription, user_version, schema migration,
+  ALTER TABLE, optional parameters, default parameter value, IIf, R8Optimizer,
+  proguard, AddProguardText, keep rule, obfuscation, app bundle, DEX.
 ---
 
 # B4X Development
@@ -38,7 +40,7 @@ relevant file(s) under `references/` before answering:
 | Sleep, Wait For, resumable subs, HttpJob, error handling     | `references/async-network.md` |
 | Custom views (XUI), building a .b4xlib                        | `references/custom-views-and-libraries.md` |
 | Is there already a library for this? What ships with the IDE  | `references/bundled-libraries.md` |
-| Android manifest, runtime permissions, JavaObject            | `references/platform-b4a.md` |
+| Android manifest, runtime permissions, JavaObject, R8 / proguard rules | `references/platform-b4a.md` |
 | B4J desktop UI, headless server, jServer handlers, packaging | `references/platform-b4j.md` |
 | B4i UI, NativeObject, ATS, signing/build                     | `references/platform-b4i.md` |
 | Deciding if an old snippet is still current, or whether a feature exists on the user's IDE version | `references/common-mistakes.md` |
@@ -88,7 +90,10 @@ non-trivial code.
 - [ ] Event handler signatures match exactly (`Sub Name_Event(args…)`), including
       the `Wait For` anonymous-event names.
 - [ ] `ResultSet`, streams closed; `HttpJob.Release` called; transactions ended.
-- [ ] Strings joined with `&`, comparisons with `=`/`<>`, no `++`/`+=`/`?:`/`==`.
+- [ ] Strings joined with `&`, comparisons with `=`/`<>`, no `++`/`+=`/`?:`/`==`
+      (the ternary is `IIf(cond, a, b)`, which does exist).
+- [ ] No argument omitted unless that parameter is declared with a default, and no
+      attempt to skip one with `,,`. `CallSub` targets always take every parameter.
 - [ ] No VB/VB.NET or Java-only constructs (see `common-mistakes.md`).
 - [ ] Each example labelled `' B4X`, `' B4A only`, `' B4J only`, `' B4i only`, or
       wrapped in `#If`.

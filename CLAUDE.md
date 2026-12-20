@@ -57,7 +57,9 @@ For shared code the floor is the **highest of the three platforms**, not B4A's.
 Every code block carries `' B4X`, `' B4A only`, `' B4J only`, `' B4i only`, or sits
 inside `#If`. `common-mistakes.md` calls mixing platform APIs the most damaging class
 of error, and the skill has committed it more than once — `CSBuilder` and
-`ThrowException` were both labelled `' B4X` while absent from B4J.
+`ThrowException` were both labelled `' B4X` while absent from B4J. (`ThrowException`
+has since reached B4J 10.7 and B4i 10.3; the lesson is that a platform claim ages, so
+re-verify one against the installed library before leaning on it, in either direction.)
 
 `evals/content-checks.mjs` enforces this. Code inside `#If B4A … #End If` is exempt;
 that guard is how shared code is supposed to reach a platform API.

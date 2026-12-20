@@ -16,14 +16,17 @@ B4X *looks* BASIC-like, which pulls generation toward VB and Java. It is neither
 | `if (x == 1)` | `If x = 1 Then` |
 | `x != y` | `x <> y` |
 | `i++` / `i += 1` | `i = i + 1` |
-| `cond ? a : b` | `IIf(cond, a, b)` (evaluates **both** branches) |
+| `cond ? a : b` | `IIf(cond, a, b)` — only the taken branch is evaluated |
 | `!flag` | `Not(flag)` |
 | `catch (Exception e)` | `Catch` … then read `LastException` |
 | `null` | `Null` (capital N) |
 | `switch/case` fallthrough | `Select`/`Case`, no fallthrough |
 
-Also: identifiers are **case-insensitive**; arrays are **zero-based**; there is no
-operator overloading and no ternary.
+Also: identifiers are **case-insensitive**, arrays are **zero-based**, and there is no
+operator overloading. There *is* a ternary — `IIf` above — and inline casting with
+`.As(Type)`. B4J added both in 9.10 and B4i in 7.50, in July 2021 — recent enough that a
+very old IDE lacks them, old enough that no current one does. Writing a multi-line
+`If`/`Else` where `IIf` fits is a tell that the generator does not know the language.
 
 ## 2. Mixing B4A / B4J / B4i APIs in "cross-platform" code
 
@@ -121,7 +124,9 @@ the version-gated things worth knowing; the floor versions are fixed historical 
 | `WebView.AllowFileAccess` | B4A 13.1+ | — |
 | `#CustomBuildAction` vars (`%PROJECT%`, `%B4X%`, `%JAVABIN%`, `%PROJECT_NAME%`, `%ADDITIONAL%`) | B4A 13.1+ | hardcode the paths |
 | Edge-to-edge inset handling (`IME.GetContentRect`, `IME.IsEdgeToEdge`, `IME.InsetsChanged`, `B4XPages.HandleInsets`, `#EdgeToEdgeOldDevices`) | B4A 13.7+ (IME 2.01, B4XPages 1.15) | none — targetSdk 36 needs 13.7; older IDEs can only stay at targetSdk 35 |
-| `ThrowException(Message)`, `Exception.StackTrace` | B4A 13.7+ | raise via a runtime error; log `LastException` without the trace |
+| `ThrowException(Message)`, `Exception.StackTrace` | B4A 13.7+ / **B4J 10.7+ / B4i 10.3+** | raise via a runtime error; log `LastException` without the trace |
+| Optional sub parameters (`Sub F (a As Int, b As Int = 0)`) | B4A 14.0+ / B4J 10.7+ / B4i 10.3+ | pass every argument, or declare `F2` / `F3` variants |
+| `#R8Optimizer` attribute, `AddProguardText` manifest keyword | **B4A 14.2+** | D8 only — no shrinking, and no way to meet Play's DEX optimization threshold |
 | `targetSdkVersion 34` toolchain (needs Java 19) | B4A 13.0+ | — |
 | **B4XPages itself** | B4A 10.0 / B4J 8.50 / B4i 6.80 | legacy Activities (B4A) — but recommend upgrading instead |
 
@@ -210,3 +215,33 @@ Three more that are about shape rather than API:
 The common Shared-Files copy trick — `#CustomBuildAction` invoking `Robocopy` — is
 **Windows-only**. B4J and B4i developers on macOS or Linux need an equivalent shell copy
 (`cp -R`, `rsync`). Don't emit the Robocopy form without saying so.
+
+## 16. Code reached by name, under R8
+
+B4A 14.2 can dex with **R8** instead of D8 (`#R8Optimizer: True`), which shrinks, renames
+and removes code. Anything called by *name* rather than by a compiled reference is
+invisible to that analysis — but only where the target is code that is actually in your
+app's dex, meaning a bundled jar or AAR (androidx, the billing client, OkHttp…). The
+Android framework itself is not, so `android.os.Build` and friends need no rules.
+
+- `JavaObject` — `InitializeStatic`, `InitializeNewInstance`, `RunMethod`, `GetField`,
+  `CreateEvent` — aimed at a bundled library's classes
+- `Reflector`, aimed at the same
+- a native callback a library registers for you
+
+Manifest entries are the exception: the compiler keeps what the Manifest Editor names on
+its own, and writes the other rules it can infer into `Objects\manifest_auto.proguard`.
+The bundled libraries ship theirs too (`Libraries\*.proguard`). What neither covers, you
+add with `AddProguardText` — see [platform-b4a.md](platform-b4a.md).
+
+Why it belongs in this file: **the build succeeds.** The failure is a runtime
+`ClassNotFoundException` or *"Method … not found"*, in the release or AAB build only, on
+the one code path that used the dynamic call. A debug build will never show it.
+
+Two more things worth getting right, because both are easy to state backwards:
+
+- An R8 *compile-time* **"Missing class"** error means a dependency is genuinely absent.
+  Add the real jar (`#AdditionalJar: androidx.interpolator:interpolator`) rather than
+  silencing it with `-dontwarn`.
+- `Objects\mapping.txt` (R8 renaming) and `ObfuscatorMap.txt` (B4A's own obfuscation) are
+  **different files for different tools**. Don't present one as the other.

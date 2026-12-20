@@ -132,14 +132,14 @@ being handled.
 
 | Reference | Coverage |
 | --- | --- |
-| `language-and-modules.md` | Syntax, types, scope, modules, collections |
+| `language-and-modules.md` | Syntax, types, scope, modules, collections, optional parameters |
 | `b4xpages-and-xui.md` | B4XPages, XUI, Designer, views, canvas, bitmap, fonts |
 | `data-and-io.md` | SQLite, `ResultSet`, transactions, schema migrations, files, JSON |
 | `billing.md` | Google Play Billing: purchases, subscriptions, restore (B4A) |
 | `async-network.md` | `Sleep`, `Wait For`, resumable subs, timers, `HttpJob` |
 | `custom-views-and-libraries.md` | XUI custom views and `.b4xlib` packaging |
 | `bundled-libraries.md` | Libraries shipped with the IDE and what they are for |
-| `platform-b4a.md` | Android manifest, permissions, `JavaObject` |
+| `platform-b4a.md` | Android manifest, permissions, `JavaObject`, R8 and proguard rules |
 | `platform-b4j.md` | Desktop, JavaFX, servers, handlers, packaging |
 | `platform-b4i.md` | iOS build, signing, ATS, `NativeObject` |
 | `common-mistakes.md` | Frequent AI and migration errors, version-gated features |

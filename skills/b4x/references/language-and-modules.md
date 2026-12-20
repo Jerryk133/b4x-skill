@@ -141,17 +141,26 @@ End If                     ' NOT "EndIf"; "Else If" is two words
 If cond Then a = 1 Else a = 0      ' single-line form
 ```
 
-`IIf` is an inline conditional expression. **Both arguments are evaluated** (it is a
-function call, not lazy) — never put a side-effect or a possibly-invalid access in an
-`IIf` branch:
+`IIf` is an inline conditional expression — B4X's ternary. It is a **language keyword, not
+a function call**, and it evaluates only the branch that is taken. Erel's own example of
+what works is a guarded access:
 
 ```b4x
-' B4X — safe: both branches are cheap and always valid
+' B4X
 Label1.Text = IIf(score >= 60, "Pass", "Fail")
 
-' BAD: list.Get(0) still runs even when the list is empty
+' safe: list.Get(0) is not evaluated when the list is empty
 Dim first As Object = IIf(list.Size > 0, list.Get(0), "none")
 ```
+
+This is the difference from the sub you would write yourself — a hand-rolled
+`IIf(Condition, TrueValue, FalseValue)` receives both arguments already evaluated, so the
+same guarded call crashes inside it. Use the keyword, and do not "fix" a working `IIf` by
+expanding it on the belief that both branches run.
+
+`IIf` arrived in **B4J 9.10** and **B4i 7.50** (both July 2021); it is present in B4A 14.2's
+Core, but its B4A introduction was not found in that tool's change log, so check before
+assuming it on an old B4A.
 
 ```b4x
 ' B4X
@@ -197,23 +206,25 @@ End Try
 ```
 
 ```b4x
-' B4A only (13.7+) — neither member exists in B4J
+' B4X (B4A 13.7+ / B4J 10.7+ / B4i 10.3+)
 Log(LastException.StackTrace)
 ThrowException("Config file is missing")
 ```
 
-`ThrowException(Message As String)` and `Exception.StackTrace As String` were added to
-**B4A's** Core in 13.7. They are **not** in B4J, so shared code must branch:
+`ThrowException(Message As String)` and `Exception.StackTrace As String` reached **B4A's**
+Core in 13.7 and the other two in **B4J 10.7** and **B4i 10.3**, so shared code needs the
+highest of the three. Below any of those floors the members do not compile and the code
+has to branch:
 
 ```b4x
-' B4X
+' B4X — only needed to support an IDE below the floor
 #If B4A
     Log(LastException.StackTrace)
 #End If
 ```
 
-On a pre-13.7 B4A, log `LastException.Message` alone and raise errors by triggering a
-runtime error instead.
+On an IDE below its platform's floor, log `LastException.Message` alone and raise errors
+by triggering a runtime error instead.
 
 ## Subs
 
@@ -228,6 +239,57 @@ Dim result As Double = CalcTotal(100, 0.08)
 
 Note: it is `Sub ... End Sub` with an optional `As <ReturnType>` — there is no
 `Function`/`End Function` keyword.
+
+### Optional parameters (B4A 14.0+ / B4J 10.7+ / B4i 10.3+)
+
+A parameter declared with `= value` may be omitted by the caller; the compiler inserts the
+default. **All optional parameters must come last** — a required parameter cannot follow an
+optional one.
+
+```b4x
+' B4X — B4A 14.0+ / B4J 10.7+ / B4i 10.3+
+Public Sub RunQuery (Statement As String, Args As List = Null, DefaultValue As Object = Null) As Object
+    ' …
+End Sub
+
+RunQuery("SELECT COUNT(*) FROM users")
+RunQuery("SELECT name FROM users WHERE id = ?", Array As String(id))
+```
+
+Three rules that decide whether generated code compiles:
+
+- **Arguments cannot be skipped.** There is no `Foo(a, , c)` form — to reach a later
+  optional parameter, pass every one before it.
+- **`CallSub` and `CallSubDelayed` still need every parameter.** Defaults are resolved at
+  compile time, and a dynamic call has no call site to resolve.
+- A default may be a string, a number, `Null` or a simple expression. In a Java or
+  Objective-C library the default is declared as a **string** that is parsed when the
+  library loads, and expressions are not supported there.
+
+The bundled libraries already use this. In the installed **B4A 14.2** and **B4J 10.7** Core
+libraries, `BytesToString`, `Sort`, `NumberFormat`, `NumberFormat2`, `OpenOutput` and the
+`JavaObject` methods carry defaults, so calls that once needed filler arguments no longer
+do:
+
+```b4x
+' B4A / B4J — same defaults in both; B4i's iCore was not checked
+Dim s As String = BytesToString(data)    ' same as (data, 0, -1, "UTF-8")
+list1.Sort                               ' same as list1.Sort(True)
+```
+
+```b4x
+' B4A / B4J — B4i has NativeObject instead of JavaObject
+jo.RunMethod("clear")                    ' same as jo.RunMethod("clear", Null)
+```
+
+Both forms compile. Prefer the short one in new code, but **do not shorten a call on the
+assumption that a parameter has a default** — check the library, because most methods
+still have none. The defaults above were read from the installed library definitions, so
+treat B4i as unverified until `iCore.xml` has been checked.
+
+When writing a `.b4xlib`, a default is the better answer to an API that would otherwise
+grow `DoThing2` / `DoThing3` variants. See
+[custom-views-and-libraries.md](custom-views-and-libraries.md).
 
 ## Initialized / NotInitialized (current object check)
 

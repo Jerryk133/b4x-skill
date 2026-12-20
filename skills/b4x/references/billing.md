@@ -228,6 +228,30 @@ documented as the formatted price for **one-time** offers. Subscription pricing 
 offer tokens are reachable only by reading the wrapped `ProductDetails` through
 `JavaObject`.
 
+## Billing under R8
+
+The `JavaObject` route above names billing classes as strings, which is exactly what R8
+renames. As of B4A 14.2 the library ships `Libraries\GooglePlayBilling.proguard`, and its
+rules already cover what this file uses:
+
+Every string target in this file, against the installed rules:
+
+| Reached by name | In | Kept by |
+|---|---|---|
+| `BillingResult.newBuilder` | *Buying* | `-keep class …BillingResult { *; }` and `…BillingResult$Builder { *; }` |
+| `BillingFlowParams.newBuilder`, `setProductDetailsParamsList`, `build` | *Subscription offers* | `-keep class …BillingFlowParams {*;}` and `…BillingFlowParams$* {*;}` |
+| `ProductDetailsParams.newBuilder`, `setProductDetails`, `setOfferToken`, `build` | *Subscription offers* | `…BillingFlowParams$* {*;}` (the nested `ProductDetailsParams` and its `Builder`) |
+| `getSubscriptionOfferDetails` and the nested offer and pricing-phase types, read from the wrapped `ProductDetails` | *Subscription offers* | `-keep class …ProductDetails { *; }` and `…ProductDetails$* { *; }` — the first two lines of the shipped file |
+| `launchBillingFlow` | *Subscription offers* | `-keepclassmembers … BillingClient { *** launchBillingFlow(...); }` |
+| `GetFieldJO("client")` on the wrapper | *Subscription offers* | `Core.proguard`: `-keep class anywheresoftware.** { *; }` |
+
+So the patterns here survive R8 **with a current library**. An outdated `GooglePlayBilling`
+does not, and neither does a `JavaObject` call into a billing class not in the table — the
+symptom is a runtime *"Method … not found in com.android.billingclient.api.n"* in the
+release build only. Add what you need with `AddProguardText`; see
+[platform-b4a.md](platform-b4a.md). If the IDE lists the library as *internal*, remember
+it loads that copy and ignores any other.
+
 ## Testing
 
 - Billing is blocked for apps not signed and uploaded to Play. **License testers bypass
@@ -251,3 +275,4 @@ offer tokens are reachable only by reading the wrapped `ProductDetails` through
 - [ ] Owned products queried at startup for both `"inapp"` and `"subs"`.
 - [ ] No `Purchase` or `BillingResult` passed as `Object`.
 - [ ] The public key is not a literal in a shared module.
+- [ ] With `#R8Optimizer`, every `JavaObject` target has a keep rule.

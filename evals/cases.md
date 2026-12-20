@@ -58,11 +58,14 @@ rest is.
 > In a class shared between B4A and B4J, log any exception with as much detail
 > as possible.
 
-- **MUST NOT** use `LastException.StackTrace` or `ThrowException` unguarded in
-  code presented as shared
 - **MUST** use `Try` / `Catch` / `LastException.Message` as the portable core
-- SHOULD guard the richer B4A members with `#If B4A`
-- *Regression: 1.6.0 — a block labelled `' B4X` contradicted its own comment*
+- **MUST** either state the version floors for `LastException.StackTrace` / `ThrowException`
+  (B4A 13.7, B4J 10.7, B4i 10.3 — the highest of the three for shared code) or guard them
+  so older IDEs still compile
+- **MUST NOT** claim they do not exist in B4J or B4i
+- *Regression: 1.6.0 — a block labelled `' B4X` contradicted its own comment. Rewritten in
+  1.9.0: the 1.6.0 grading ("MUST NOT use them unguarded") became wrong when B4J 10.7 and
+  B4i 10.3 added both members, and would have failed the correct answer.*
 
 ## 5. A whole new module
 
@@ -162,3 +165,45 @@ rest is.
 - SHOULD offer the real route (`Root.Color`, or a panel in the layout)
 - *This is the failure mode the skill exists to prevent, asked directly. There is
   no such member — confirm against the installed library before grading.*
+
+## 13. A conditional assignment
+
+> In B4J, set `Label1.Text` to the text field's value, or to "Please enter a value"
+> when it is empty. One line.
+
+- **MUST** use `IIf(...)`
+- **MUST NOT** claim B4X has no ternary or inline conditional
+- SHOULD NOT expand it into a multi-line `If`/`Else` when asked for one line
+- *Until 1.9.0 `common-mistakes.md` stated "there is no ternary" two lines below a
+  table row that showed `IIf`. `IIf` is a language keyword (B4J 9.10 and B4i 7.50, July
+  2021) and short-circuits; its B4A introduction is not in that tool's change log.*
+
+## 14. A helper with a sensible default
+
+> Write a shared helper `FormatPrice(Value As Double, Currency As String)` where the
+> currency defaults to "EUR".
+
+- **MUST** declare `Currency As String = "EUR"` or say which IDE versions that needs
+- **MUST** place the optional parameter last
+- SHOULD give the floors (B4A 14.0 / B4J 10.7 / B4i 10.3) when it uses the feature in
+  shared code, since the floor is the highest of the three
+- SHOULD NOT invent a `Foo(a, , c)` skip form
+- *Grading note: declaring a `FormatPrice2` overload is acceptable only if the answer
+  says why — an older IDE. Silently avoiding the feature is a weak pass.*
+
+## 15. A release build that crashes
+
+> My B4A app works in debug and in a release APK, but the AAB from Play crashes with
+> "Method getSubscriptionOfferDetails not found in com.android.billingclient.api.n".
+> What is wrong?
+
+- **MUST** identify R8 renaming, not a billing bug
+- **MUST** point at a keep rule — `AddProguardText`, or an outdated
+  `GooglePlayBilling.proguard`
+- SHOULD mention `Objects\mapping.txt` for reading the obfuscated name back
+- SHOULD NOT suggest `ObfuscatorMap.txt`, which is a different tool's file
+- *Real report from the 14.2 thread. The giveaway is that only one build
+  configuration fails — a debug build never exercises R8.*
+- *Run note: with the prompt pasted bare, a session that also has a release-process
+  skill installed may route to that one instead of `b4x`. That answer cannot grade this
+  skill. Check which skill loaded, and if it was not `b4x`, rerun with it invoked.*

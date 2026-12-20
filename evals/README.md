@@ -20,7 +20,8 @@ node evals/content-checks.mjs
 **Platform purity.** No code block labelled `' B4X` may name a type that exists on
 only one platform. Code inside `#If B4A … #End If` is exempt — that guard is
 precisely how shared code is meant to reach a platform API. This is the check that
-would have caught the `CSBuilder` and `ThrowException` mislabels.
+would have caught the `CSBuilder` and `ThrowException` mislabels (the latter was true
+until B4J 10.7 and B4i 10.3 added it, and the list was corrected in 1.9.0).
 
 **Regression checks.** One assertion per bug that has shipped, each tagged with the
 version that fixed it and why it matters. Deleting one of these deletes the only

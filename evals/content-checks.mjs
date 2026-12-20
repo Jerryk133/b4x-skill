@@ -37,8 +37,15 @@ function check(name, condition, detail) {
 const PLATFORM_TYPES = {
   B4A: [
     "Activity", "ImageView", "EditText", "Cursor", "Typeface", "CSBuilder",
-    "ThrowException", "StackTrace", "RuntimePermissions", "StartReceiverAt",
+    "RuntimePermissions", "StartReceiverAt",
     "SupportedOrientations", "EdgeToEdgeOldDevices", "GetContentRect", "NB6",
+    // 1.9.0: ThrowException and StackTrace were here from 1.6.0, when they really
+    // were B4A-only. B4J 10.7 and B4i 10.3 added both, so this list had started
+    // forbidding correct cross-platform code — the same inversion as the 1.8.1 Play
+    // assertion. They are version-gated now, not platform-gated, and the floors are
+    // asserted below instead.
+    // R8 is B4A-only: neither keyword exists in B4J or B4i.
+    "R8Optimizer", "AddProguardText",
     // Play Billing is B4A-only: the GooglePlayBilling library has no B4J/B4i twin.
     // Types first — those are what a mislabelled block names soonest.
     "BillingClient", "BillingResult", "SkuDetails", "Purchase",
@@ -222,6 +229,80 @@ const REGRESSIONS = [
       /extension to 1 November 2026 can be requested/,
     ],
     why: "1.6.0 guarded only against stating a future date as past; the date has since passed, which made that guard forbid the correct wording and left an expired extension window in the present tense. A dated fact plus a pointer to Play Console cannot rot either way.",
+  },
+  {
+    name: "1.9.0 — the ternary exists and short-circuits",
+    file: "common-mistakes.md",
+    must: [/IIf\(cond, a, b\)/, /only the taken branch is evaluated/],
+    mustNot: [
+      // Shipped in every version from 1.0.0, two lines below a table row showing IIf.
+      /no ternary/i,
+      // The old row claimed the opposite of the Core library's own documentation.
+      /evaluates \*\*both\*\* branches/,
+    ],
+    why: "IIf has been in all three tools since B4i 7.50 (2021) and Core.xml documents that only the relevant expression is evaluated. Telling a generator the language has no ternary makes it expand every one into a multi-line If/Else.",
+  },
+  {
+    name: "1.9.0 — IIf is not described as eager in the language reference",
+    file: "language-and-modules.md",
+    must: [/only the branch that is taken/, /language keyword, not\s+a function call/],
+    mustNot: [
+      // The same defect, second copy: this file told readers a working guarded IIf was BAD.
+      /Both arguments are evaluated/,
+      /not lazy/,
+      /still runs even when the list is empty/,
+    ],
+    why: "common-mistakes.md was fixed first and this file's paragraph was missed, because the grep that found the first copy was filtered by eye. Erel's own example of what works (Return IIf(List1.Size > 0, List1.Get(0), ...)) was being taught as the example of what crashes.",
+  },
+  {
+    name: "1.9.0 — ThrowException carries all three floors",
+    file: "language-and-modules.md",
+    must: [/B4J 10\.7\+?.{0,12}B4i 10\.3/s],
+    mustNot: [
+      // True when 1.6.0 split them out; false since B4J 10.7 and B4i 10.3.
+      /neither member exists in B4J/,
+      /They are \*\*not\*\* in B4J/,
+    ],
+    why: "both members reached B4J in 10.7 and B4i in 10.3, so they are version-gated rather than B4A-only. The old wording sent shared code into an #If B4A branch it no longer needs.",
+  },
+  {
+    name: "1.9.0 — optional parameters carry their floors and limits",
+    file: "language-and-modules.md",
+    must: [
+      /B4A 14\.0\+ \/ B4J 10\.7\+ \/ B4i 10\.3\+/,
+      /must come last|must be listed last/i,
+      /CallSub/,
+    ],
+    why: "a required parameter cannot follow an optional one, arguments cannot be skipped, and CallSub resolves nothing at compile time — each is a compile or runtime failure rather than a style point",
+  },
+  {
+    name: "1.9.0 — R8 and name-based calls are taught together",
+    file: "common-mistakes.md",
+    must: [/R8/, /JavaObject/, /runtime|ClassNotFound/i],
+    why: "an R8 build compiles and then fails at runtime on the dynamic call, in the release or AAB build only — a debug build never shows it",
+  },
+  {
+    name: "1.9.0 — billing R8 table covers the class from the reported crash",
+    file: "billing.md",
+    must: [/getSubscriptionOfferDetails/, /ProductDetails \{ \*; \}/],
+    why: "the 14.2 thread's real error is getSubscriptionOfferDetails on ProductDetails. The first version of the table listed only the classes the file's own code builds, and a behavioural run answered 'I can't confirm they cover ProductDetails' although the shipped GooglePlayBilling.proguard keeps it on its first two lines.",
+  },
+  {
+    name: "1.9.0 — the two mapping files are not conflated",
+    file: "platform-b4a.md",
+    must: [/mapping\.txt/, /ObfuscatorMap\.txt/],
+    why: "mapping.txt is R8 renaming and ObfuscatorMap.txt is B4A's own obfuscation; Erel had to correct this twice in one thread, so a generator will reach for the wrong one",
+  },
+  {
+    name: "1.9.0 — the Play DEX requirement is a dated fact",
+    file: "platform-b4a.md",
+    must: [/15 February 2027/],
+    mustNot: [
+      // Same rule as the 1.8.1 assertion: no tense relative to "now". This date is
+      // still ahead at the time of writing and must read correctly once it passes.
+      /will be required|now requires|since 15 February/i,
+    ],
+    why: "written while the date was still ahead, which is exactly how the 1.6.0 Play assertion came to invert. A dated announcement plus a pointer to Play Console reads correctly on either side of the date.",
   },
 ];
 
