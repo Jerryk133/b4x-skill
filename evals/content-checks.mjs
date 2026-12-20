@@ -39,10 +39,18 @@ const PLATFORM_TYPES = {
     "Activity", "ImageView", "EditText", "Cursor", "Typeface", "CSBuilder",
     "ThrowException", "StackTrace", "RuntimePermissions", "StartReceiverAt",
     "SupportedOrientations", "EdgeToEdgeOldDevices", "GetContentRect", "NB6",
+    // Play Billing is B4A-only: the GooglePlayBilling library has no B4J/B4i twin.
+    // Types first — those are what a mislabelled block names soonest.
+    "BillingClient", "BillingResult", "SkuDetails", "Purchase",
+    "ConnectIfNeeded", "LaunchBillingFlow", "AcknowledgePurchase",
+    "QueryPurchases", "QuerySkuDetails", "VerifyPurchase", "PurchaseState",
+    "PurchasesUpdated", "PurchaseToken",
+    // EndTransaction exists only in B4A's SQL; jSQL has Rollback instead.
+    "EndTransaction",
   ],
   B4J: [
     "Pane", "Node", "ServletRequest", "ServletResponse", "ConnectionPool",
-    "AddHandler", "StartMessageLoop", "MainForm",
+    "AddHandler", "StartMessageLoop", "MainForm", "Rollback",
   ],
   B4i: ["NativeObject", "UIColor", "NSLocale", "iPhoneOrientations", "iPadOrientations"],
 };
@@ -155,6 +163,53 @@ const REGRESSIONS = [
     file: "common-mistakes.md",
     must: [/B4J 10\.2\+/, /B4i 8\.90\+/],
     why: "shared code takes the highest floor of the three, not B4A's",
+  },
+  {
+    name: "1.8.0 — transactions are split by platform",
+    file: "data-and-io.md",
+    must: [
+      /closing call is not the same on B4A and B4J/i,
+      /EndTransaction/,
+      /Rollback/,
+      /iSQL` was not checked/,
+    ],
+    why: "B4A's SQL has EndTransaction and no Rollback, jSQL the reverse, and B4i was never verified — one ' B4X block cannot claim all three",
+  },
+  {
+    name: "1.8.0 — consumables are consumed, not acknowledged",
+    file: "billing.md",
+    must: [/CODE_ITEM_ALREADY_OWNED/, /Consuming also satisfies the acknowledgement/i],
+    why: "acknowledging a consumable leaves it owned and blocks the rebuy",
+  },
+  {
+    name: "1.8.0 — the uninitialized Purchases list is guarded",
+    file: "billing.md",
+    must: [/Purchases\.IsInitialized/, /uninitialized `Purchases` list/],
+    why: "For Each over an uninitialized List takes down the process; the library reports IsSuccess anyway",
+  },
+  {
+    name: "1.8.0 — schema migrations are versioned with user_version",
+    file: "data-and-io.md",
+    must: [/PRAGMA user_version/, /transactional/, /prepared asset must carry its own/i],
+    why: "a shipped DB is never copied over an existing one, so migrations are the only route",
+  },
+  {
+    name: "1.8.0 — ALTER TABLE support is gated on the device's SQLite",
+    file: "data-and-io.md",
+    must: [/API 30\+/, /API 34\+/, /depends on the device, not on your IDE/i],
+    why: "B4A uses Android's bundled SQLite, so RENAME COLUMN and DROP COLUMN fail at runtime on older devices",
+  },
+  {
+    name: "1.8.0 — migrations stop at the first failing step",
+    file: "data-and-io.md",
+    must: [/Stop at the first failing step/i],
+    why: "continuing would run the next step against a schema that never got the previous change",
+  },
+  {
+    name: "1.8.0 — foreign_keys is toggled outside the transaction",
+    file: "data-and-io.md",
+    must: [/no-op inside\s*\n?\s*one|no-op inside one/],
+    why: "PRAGMA foreign_keys is ignored inside a transaction, so step 1 precedes the BEGIN",
   },
   {
     name: "1.6.0 — the Play deadline is not written as already past",

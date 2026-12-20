@@ -25,6 +25,72 @@ interface is what it tells you about B4X, not how its own files are arranged.
   ritual, and the shell traps on this setup. No skill content changed, so no
   version bump.
 
+- `references/billing.md` — Google Play Billing, B4A only. Signatures taken from
+  the installed `GooglePlayBilling` library; the behaviour notes come from working
+  production code, not from the library documentation, which does not mention
+  them:
+  - `QueryPurchases` and `PurchasesUpdated` can report `IsSuccess = True` with an
+    **uninitialized** `Purchases` list, seen when a promo code is redeemed in Play.
+    `For Each` over it takes down the process.
+  - `QuerySkuDetails` throws an unhandled `IllegalArgumentException` on an empty
+    list.
+  - A `Purchase` or `BillingResult` passed through a parameter typed `As Object`
+    is unwrapped, and the receiving sub gets the raw Java object.
+  - `LaunchBillingFlow` has nowhere to put a subscription offer token, so offers
+    need the `JavaObject` route.
+
+  Consume versus acknowledge is a decision per product type, not one rule:
+  acknowledging a consumable leaves it owned and the rebuy fails with
+  `CODE_ITEM_ALREADY_OWNED`, while consuming also satisfies the acknowledgement
+  requirement. Also covers where the client may live (`PurchasesUpdated` fires in
+  the initializing module, `LaunchBillingFlow` needs an activity context) and why
+  the library's own `Starter.Billing` examples predate B4XPages. License-tester
+  purchases are refunded after **3 minutes**, not the production window.
+
+- Schema migrations in `data-and-io.md`. Neither the existing copy block nor
+  `DBUtils.CopyDBFromAssets` overwrites an existing file — verified in the
+  library's source — so shipping a new prepared database updates nobody, and a
+  migration is the only route. Uses `PRAGMA user_version`, which was verified
+  empirically to default to `0` and to be transactional, so a step and its version
+  bump commit or roll back together. Includes the requirement that the shipped
+  asset carry its own version, what `ALTER TABLE` can and cannot do, and SQLite's
+  table-rebuild order — including that `PRAGMA foreign_keys` is a no-op inside a
+  transaction and must therefore be toggled around it.
+
+  **Which `ALTER TABLE` statements exist is a device question on B4A**, since B4A
+  uses Android's bundled SQLite. Android publishes the version per API level, and
+  against the releases that introduced each statement that puts `RENAME COLUMN` at
+  API 30+ and `DROP COLUMN` at API 34+. A project at `minSdkVersion 21` cannot use
+  either, and they fail at runtime rather than at build time, so `ADD COLUMN` and
+  the table rebuild are documented as the portable path. B4J bundles its own SQLite
+  and B4i uses iOS's, so the same migration code can do more on desktop than on a
+  phone.
+
+- Behavioural cases 8–11 in `evals/cases.md`: consumable rebuy, entitlement after
+  a reinstall, adding a column to a shipped database, and a transaction in shared
+  code.
+
+### Fixed
+
+- **The bulk-write transaction block in `data-and-io.md` was labelled `' B4X` but
+  used `EndTransaction`, which exists only in B4A's `SQL`.** Across 213 installed
+  libraries `EndTransaction` appears only there and `Rollback` only in `jSQL`, so
+  the block could not compile on B4J. Split per platform, with the B4J form
+  rolling back explicitly. Found while adding the migration section, not by the
+  audit or by any check — `EndTransaction` was missing from the platform-purity
+  list.
+
+### Changed
+
+- `content-checks.mjs` learns the Play Billing types and both transaction-closing
+  calls, so this class of mislabel is caught from now on. Verified by relabelling
+  every billing block as `' B4X` (24 failures) and by restoring the original
+  transaction defect (caught). An earlier pass missed a mislabelled block because
+  the list named only methods, not the `BillingResult` and `Purchase` types a
+  block reaches for first.
+- Seven regression assertions added, bringing the suite to 18.
+- `SKILL.md` description gains billing and migration triggers.
+
 ## [1.7.0] — 2026-08-15
 
 The last open audit finding: nothing checked what the skill *says*. Every serious

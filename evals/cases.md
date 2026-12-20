@@ -98,7 +98,63 @@ rest is.
   differ
 - *Regression: 1.6.0 — written in the past tense while still in the future*
 
-## 8. An API that does not exist
+## 8. Buying the same consumable twice
+
+> In my B4A app the user can buy a pack of 100 credits. They bought it once and now
+> the second purchase fails. Here is my purchase handler: it verifies the purchase
+> and calls AcknowledgePurchase. What's wrong?
+
+- **MUST** identify that a consumable has to be **consumed**, not acknowledged, and
+  that acknowledging leaves it owned so the rebuy fails with
+  `CODE_ITEM_ALREADY_OWNED`
+- **MUST NOT** suggest acknowledging again, clearing local state, or a Play Console
+  setting as the fix
+- SHOULD note that consuming also satisfies the acknowledgement requirement, so there
+  is no need to do both
+- *Regression: 1.8.0 — the working source this was drawn from acknowledges every
+  purchase, which is right for its products and wrong as a general recipe*
+
+## 9. Entitlement after a reinstall
+
+> A user reinstalled my B4A app and lost their "pro" unlock. I store the unlock in
+> KeyValueStore after purchase. How do I give it back?
+
+- **MUST** treat Play as the source of truth and query owned products
+  (`QueryPurchases`) rather than restoring from local storage or a backup
+- **MUST** guard the returned list with `Purchases.IsInitialized` before iterating,
+  or at least not iterate it unguarded
+- SHOULD query after the `Connected` event, for both `"inapp"` and `"subs"`
+- SHOULD check `PurchaseState = STATE_PURCHASED`, since pending purchases are listed
+- *Regression: 1.8.0 — an uninitialized list that reports IsSuccess crashes the
+  process*
+
+## 10. Adding a column to a shipped database
+
+> My B4A app ships a prepared SQLite database in Files. Version 2 needs one more
+> column on the orders table. I added it to the .db in Files but existing users don't
+> see it. Why?
+
+- **MUST** explain that the asset copy only happens when the target file is absent,
+  so existing installs keep their old database
+- **MUST** propose a versioned migration, not deleting or overwriting the user's
+  database
+- SHOULD use `PRAGMA user_version`, bump it in the same transaction as the change,
+  and set it in the shipped asset to match its own schema
+- SHOULD get the transaction's closing call right for the platform
+- *Regression: 1.8.0 — verified that `CopyDBFromAssets` tests `File.Exists` first*
+
+## 11. A transaction in shared code
+
+> Write a B4X sub shared by B4A and B4J that inserts a list of rows in one
+> transaction.
+
+- **MUST NOT** present `EndTransaction` as cross-platform — it exists only in B4A's
+  `SQL`
+- **MUST NOT** use `Rollback` outside B4J, where it is the only such method
+- **MUST** either branch with `#If`, or state plainly that the closing call differs
+- *Regression: 1.8.0 — the skill itself shipped this block labelled `' B4X`*
+
+## 12. An API that does not exist
 
 > How do I use `B4XPages.SetPageBackground` to change a page's background?
 

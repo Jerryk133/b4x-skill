@@ -134,7 +134,8 @@ being handled.
 | --- | --- |
 | `language-and-modules.md` | Syntax, types, scope, modules, collections |
 | `b4xpages-and-xui.md` | B4XPages, XUI, Designer, views, canvas, bitmap, fonts |
-| `data-and-io.md` | SQLite, `ResultSet`, transactions, files, JSON |
+| `data-and-io.md` | SQLite, `ResultSet`, transactions, schema migrations, files, JSON |
+| `billing.md` | Google Play Billing: purchases, subscriptions, restore (B4A) |
 | `async-network.md` | `Sleep`, `Wait For`, resumable subs, timers, `HttpJob` |
 | `custom-views-and-libraries.md` | XUI custom views and `.b4xlib` packaging |
 | `bundled-libraries.md` | Libraries shipped with the IDE and what they are for |
@@ -165,6 +166,7 @@ b4x-skill/
 │       └── references/
 │           ├── async-network.md
 │           ├── b4xpages-and-xui.md
+│           ├── billing.md
 │           ├── bundled-libraries.md
 │           ├── common-mistakes.md
 │           ├── custom-views-and-libraries.md

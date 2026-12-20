@@ -3,12 +3,15 @@ name: b4x
 description: >
   B4X development patterns for B4A (Android), B4J (desktop/server), and B4i (iOS):
   the XUI cross-platform library, B4XPages framework, resumable subs / Wait For,
-  SQLite, JSON, runtime permissions, custom views and b4xlib libraries. Use whenever
-  writing, reviewing, refactoring, or reasoning about B4X code, .bas modules, b4xlib
-  libraries, B4X Visual Designer layouts and Designer Scripts, or migrating older
-  B4X syntax to current idioms. Trigger words: B4X, B4A, B4J, B4i, B4XPages,
+  SQLite and schema migrations, JSON, runtime permissions, Google Play Billing,
+  custom views and b4xlib libraries. Use whenever writing, reviewing, refactoring, or
+  reasoning about B4X code, .bas modules, b4xlib libraries, B4X Visual Designer
+  layouts and Designer Scripts, in-app purchases, database upgrades, or migrating
+  older B4X syntax to current idioms. Trigger words: B4X, B4A, B4J, B4i, B4XPages,
   B4XView, XUI, xCustomListView, b4xlib, Wait For, resumable sub, Designer Script,
-  Anchors, manifest editor, RuntimePermissions, HttpJob, JSONParser.
+  Anchors, manifest editor, RuntimePermissions, HttpJob, JSONParser, BillingClient,
+  Play Billing, in-app purchase, Purchase, SkuDetails, acknowledge, consumable,
+  subscription, user_version, schema migration, ALTER TABLE.
 ---
 
 # B4X Development
@@ -30,7 +33,8 @@ relevant file(s) under `references/` before answering:
 |-------------------------------------------------------------|------|
 | Variables, types, scope, modules, control flow, strings, collections | `references/language-and-modules.md` |
 | B4XPages lifecycle/API, XUI, B4XView/Canvas/Bitmap/Font, Designer, Anchors | `references/b4xpages-and-xui.md` |
-| SQLite, ResultSet, files I/O, JSON parse/generate            | `references/data-and-io.md` |
+| SQLite, ResultSet, schema migrations, files I/O, JSON parse/generate | `references/data-and-io.md` |
+| Google Play Billing, in-app purchases, subscriptions (B4A)   | `references/billing.md` |
 | Sleep, Wait For, resumable subs, HttpJob, error handling     | `references/async-network.md` |
 | Custom views (XUI), building a .b4xlib                        | `references/custom-views-and-libraries.md` |
 | Is there already a library for this? What ships with the IDE  | `references/bundled-libraries.md` |
